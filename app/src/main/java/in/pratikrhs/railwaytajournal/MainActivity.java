@@ -7,7 +7,6 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.webkit.CookieManager;
-import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -53,18 +52,9 @@ public class MainActivity extends Activity {
             }
         });
         webView.setWebChromeClient(new WebChromeClient());
-        webView.setDownloadListener((url, agent, disposition, mime) -> {
-            Toast.makeText(this, "এই ফাইলটি সরাসরি ডাউনলোড করা যাচ্ছে না।", Toast.LENGTH_LONG).show();
-        });
+        webView.setDownloadListener((url, agent, disposition, mime) ->
+            Toast.makeText(this, "এই লিঙ্কের ফাইল ডাউনলোড সমর্থিত নয়।", Toast.LENGTH_LONG).show());
         webView.loadUrl(APP_URL);
-
-        getOnBackPressedDispatcher().addCallback(this,
-            new androidx.activity.OnBackPressedCallback(true) {
-                @Override public void handleOnBackPressed() {
-                    if (webView != null && webView.canGoBack()) webView.goBack();
-                    else finish();
-                }
-            });
     }
 
     private void installBlobDownloadHandler() {
@@ -92,7 +82,10 @@ public class MainActivity extends Activity {
                 try {
                     byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
                     String safeName = (fileName == null || fileName.trim().isEmpty())
-                        ? "Railway-TA-Journal.pdf" : fileName.replaceAll("[\\\\/:*?\\"<>|]", "_");
+                        ? "Railway-TA-Journal.pdf" : fileName;
+                    safeName = safeName.replace("/", "_").replace("\\", "_")
+                        .replace(":", "_").replace("*", "_").replace("?", "_")
+                        .replace("\"", "_").replace("<", "_").replace(">", "_").replace("|", "_");
                     if (!safeName.toLowerCase().endsWith(".pdf")) safeName += ".pdf";
 
                     ContentValues values = new ContentValues();
@@ -118,6 +111,12 @@ public class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else super.onBackPressed();
     }
 
     @Override protected void onDestroy() {
